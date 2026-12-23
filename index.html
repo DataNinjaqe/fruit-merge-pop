@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Fruit Merge Pop</title>
+<meta name="description" content="Fruit Merge Pop — drop, stack and merge fruits into a giant watermelon. Fully offline.">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+ background:linear-gradient(180deg,#8fd8ff 0%,#c9f2d8 55%,#fff3c9 100%);color:#274035;
+ user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;width:100%;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+header{padding:10px 14px 4px;display:flex;align-items:center;gap:10px;z-index:5}
+.logo{flex:1;min-width:0}
+.logo h1{margin:0;font-size:26px;font-weight:900;letter-spacing:.2px;color:#1d5c38;
+ text-shadow:0 2px 0 rgba(255,255,255,.75)}
+.logo p{margin:1px 0 0;font-size:12px;font-weight:700;color:#3f7a55}
+.chip{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+ border:1px solid rgba(255,255,255,.8);border-radius:16px;padding:6px 12px;text-align:center;
+ box-shadow:0 4px 14px rgba(46,110,70,.18);min-width:74px}
+.chip .lab{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#5b8a6c;text-transform:uppercase}
+.chip .val{font-size:20px;font-weight:900;line-height:1.1;color:#1d5c38;font-variant-numeric:tabular-nums}
+.chip.pop{animation:chipPop .35s ease}
+@keyframes chipPop{40%{transform:scale(1.12)}}
+#bar{display:flex;align-items:center;gap:8px;padding:6px 14px;z-index:5}
+.btn{border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.6);backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800;
+ color:#1d5c38;cursor:pointer;box-shadow:0 4px 12px rgba(46,110,70,.16);transition:transform .08s}
+.btn:active{transform:scale(.94)}
+.btn.primary{background:linear-gradient(135deg,#ff9d5c,#ff6b81);color:#fff;border-color:rgba(255,255,255,.6)}
+#nextBox{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.55);
+ backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:4px 14px 4px 6px;
+ box-shadow:0 4px 12px rgba(46,110,70,.16);font-size:12px;font-weight:800;color:#3f7a55}
+#nextCanvas{width:34px;height:34px}
+#stage{position:relative;flex:1;min-height:0}
+canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
+#chain{display:flex;align-items:center;justify-content:center;gap:2px;padding:4px 10px 12px;z-index:5}
+#chain .step{display:flex;flex-direction:column;align-items:center;opacity:.92}
+#chain canvas{display:block}
+#chain .arr{color:#7db894;font-weight:900;font-size:12px;margin:0 1px}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
+ background:rgba(30,70,45,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:20px}
+.overlay.show{display:flex}
+.card{width:min(92vw,380px);max-height:88%;overflow:auto;background:rgba(255,255,255,.82);
+ backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9);
+ border-radius:26px;padding:22px;box-shadow:0 18px 50px rgba(30,80,50,.35);text-align:center;
+ animation:cardIn .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes cardIn{from{transform:translateY(26px) scale(.96);opacity:0}}
+.card h2{margin:0 0 6px;font-size:26px;font-weight:900;color:#1d5c38}
+.card p{margin:6px 0;color:#40634e;font-weight:600;line-height:1.5}
+.bigScore{font-size:52px;font-weight:900;color:#ff6b81;line-height:1.1}
+.card .row{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.card input{width:100%;padding:12px 14px;border-radius:14px;border:2px solid #bfe3cc;font-size:16px;
+ font-weight:700;text-align:center;outline:none;color:#274035;background:#fff}
+.card input:focus{border-color:#57b87e}
+table.board{width:100%;border-collapse:collapse;margin-top:10px;font-weight:700}
+table.board td{padding:8px 6px;border-bottom:1px solid rgba(87,184,126,.25);color:#2c5540}
+table.board td:first-child{width:44px;color:#ff8a5c;font-weight:900}
+table.board td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:22px 0;color:#6d977d;font-weight:700}
+.guideGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.guideGrid .g{background:rgba(255,255,255,.65);border-radius:16px;padding:8px 4px;font-size:12px;font-weight:800;color:#2c5540}
+.guideGrid canvas{display:block;margin:0 auto 2px}
+#toast{position:absolute;left:50%;top:16%;transform:translate(-50%,-50%) scale(.8);z-index:15;
+ font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 0 #ff6b81,0 8px 24px rgba(0,0,0,.25);
+ opacity:0;pointer-events:none;transition:all .18s}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"><h1>Fruit Merge Pop</h1><p id="tagline">Drop · Merge · Grow a watermelon</p></div>
+    <div class="chip" id="scoreChip"><div class="lab" id="scoreLab">Score</div><div class="val" id="scoreVal">0</div></div>
+    <div class="chip"><div class="lab" id="bestLab">Best</div><div class="val" id="bestVal">0</div></div>
+  </header>
+  <div id="bar">
+    <button class="btn" id="pauseBtn">❚❚</button>
+    <button class="btn" id="restartBtn">↻</button>
+    <button class="btn" id="boardBtn">★</button>
+    <button class="btn" id="guideBtn">?</button>
+    <button class="btn" id="soundBtn">♪</button>
+    <div id="nextBox"><canvas id="nextCanvas" width="68" height="68"></canvas><span id="nextLab">Next</span></div>
+  </div>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="toast"></div>
+
+    <div class="overlay" id="pauseOverlay"><div class="card">
+      <h2 id="pauseTitle">Paused</h2><p id="pauseText">Take a breath. The fruit can wait.</p>
+      <div class="row"><button class="btn primary" id="resumeBtn">Resume</button>
+      <button class="btn" id="pauseRestartBtn">Restart</button></div>
+    </div></div>
+
+    <div class="overlay" id="boardOverlay"><div class="card">
+      <h2 id="boardTitle">Leaderboard</h2><p id="boardText">Best scores on this device</p>
+      <div id="boardBody"></div>
+      <div class="row"><button class="btn primary" id="boardCloseBtn">Close</button></div>
+    </div></div>
+
+    <div class="overlay" id="guideOverlay"><div class="card">
+      <h2 id="guideTitle">How to play</h2>
+      <p id="guideText">Move to aim, release to drop. Two matching fruits merge into the next one. Do not let the pile cross the dashed line!</p>
+      <div class="guideGrid" id="guideGrid"></div>
+      <div class="row"><button class="btn primary" id="guideCloseBtn">Got it</button></div>
+    </div></div>
+
+    <div class="overlay" id="overOverlay"><div class="card">
+      <h2 id="overTitle">Game Over</h2>
+      <div class="bigScore" id="finalScore">0</div>
+      <p id="overText">The fruit pile crossed the line.</p>
+      <input id="nickInput" maxlength="14" autocomplete="off">
+      <div class="row"><button class="btn primary" id="saveBtn">Save score</button>
+      <button class="btn" id="againBtn">Play again</button></div>
+    </div></div>
+  </div>
+  <div id="chain"></div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ZH=(navigator.language||"en").toLowerCase().startsWith("zh");
+const T=ZH?{tag:"掉落 · 合成 · 种出大西瓜",score:"分数",best:"最高",next:"下一个",paused:"已暂停",
+ pauseText:"歇口气，水果等得起。",resume:"继续",restart:"重开",board:"排行榜",boardText:"本机最高分",
+ close:"关闭",guide:"玩法",guideText:"移动瞄准，松手掉下。两个相同水果合成下一级，别让果堆越过虚线！",
+ got:"知道了",over:"游戏结束",overText:"果堆越过警戒线啦。",save:"保存成绩",again:"再来一局",
+ empty:"还没有成绩，来打第一局！",nick:"输入昵称",combo:"连锁",melon:"大西瓜！",newBest:"新纪录！"}
+:{tag:"Drop · Merge · Grow a watermelon",score:"Score",best:"Best",next:"Next",paused:"Paused",
+ pauseText:"Take a breath. The fruit can wait.",resume:"Resume",restart:"Restart",board:"Leaderboard",
+ boardText:"Best scores on this device",close:"Close",guide:"How to play",
+ guideText:"Move to aim, release to drop. Two matching fruits merge into the next one. Do not let the pile cross the dashed line!",
+ got:"Got it",over:"Game Over",overText:"The fruit pile crossed the line.",save:"Save score",again:"Play again",
+ empty:"No scores yet — play your first game!",nick:"Your nickname",combo:"Combo",melon:"Watermelon!",newBest:"New best!"};
+document.documentElement.lang=ZH?"zh-CN":"en";
+$("tagline").textContent=T.tag;$("scoreLab").textContent=T.score;$("bestLab").textContent=T.best;
+$("nextLab").textContent=T.next;$("pauseTitle").textContent=T.paused;$("pauseText").textContent=T.pauseText;
+$("resumeBtn").textContent=T.resume;$("pauseRestartBtn").textContent=T.restart;
+$("boardTitle").textContent=T.board;$("boardText").textContent=T.boardText;$("boardCloseBtn").textContent=T.close;
+$("guideTitle").textContent=T.guide;$("guideText").textContent=T.guideText;$("guideCloseBtn").textContent=T.got;
+$("overTitle").textContent=T.over;$("overText").textContent=T.overText;$("saveBtn").textContent=T.save;
+$("againBtn").textContent=T.again;$("nickInput").placeholder=T.nick;
+
+const FRUITS=[
+ {en:"Cherry",zh:"樱桃",r:21,c1:"#ff8fa3",c2:"#e51f4b",dark:"#a31236",pts:1},
+ {en:"Strawberry",zh:"草莓",r:30,c1:"#ffb3ab",c2:"#f43f4e",dark:"#b81f31",pts:3},
+ {en:"Grape",zh:"葡萄",r:40,c1:"#d3a6ff",c2:"#8b46c7",dark:"#5d2a8c",pts:6},
+ {en:"Orange",zh:"橙子",r:64,c1:"#ffd08a",c2:"#ff8a1e",dark:"#c85f08",pts:10},
+ {en:"Apple",zh:"苹果",r:51,c1:"#ffb1a1",c2:"#e83a30",dark:"#a81f1a",pts:15},
+ {en:"Pear",zh:"梨",r:76,c1:"#eef7a8",c2:"#a8c93e",dark:"#71941f",pts:21},
+ {en:"Peach",zh:"桃子",r:90,c1:"#ffe0c2",c2:"#ff9e7d",dark:"#d96a4a",pts:28},
+ {en:"Pineapple",zh:"菠萝",r:105,c1:"#ffe98a",c2:"#f2b01e",dark:"#b97d08",pts:36},
+ {en:"Watermelon",zh:"西瓜",r:121,c1:"#9be15d",c2:"#2e9e4f",dark:"#17703a",pts:60},
+];
+const nameOf=f=>ZH?f.zh:f.en;
+
+// ---------- storage ----------
+const store={
+ get(k,d){try{const v=localStorage.getItem("fmp_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem("fmp_"+k,JSON.stringify(v))}catch(e){}}
+};
+let best=store.get("best",0), board=store.get("board",[]), nick=store.get("nick","");
+let soundOn=store.get("sound",true);
+
+// ---------- audio ----------
+let AC=null;
+function beep(freq,dur=.09,type="sine",vol=.16,slide=0){
+ if(!soundOn)return;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,freq+slide),AC.currentTime+dur);
+  g.gain.setValueAtTime(vol,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur);
+  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+dur);
+ }catch(e){}
+}
+const sDrop=()=>beep(320,.08,"sine",.1,-140);
+const sMerge=l=>{beep(440+l*70,.12,"triangle",.2,260);setTimeout(()=>beep(660+l*80,.14,"sine",.16,200),45)};
+const sOver=()=>{beep(300,.3,"triangle",.18,-160);setTimeout(()=>beep(200,.4,"triangle",.16,-90),180)};
+
+// ---------- canvas ----------
+const cv=$("game"),ctx=cv.getContext("2d");
+let W=420,H=640,DPR=1;
+function resize(){
+ const r=$("stage").getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);
+ W=Math.max(300,r.width);H=Math.max(420,r.height);
+ cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+ layout();
+}
+const jar={x:14,y:86,w:392,h:520};
+function layout(){
+ jar.w=Math.min(W-20,440);jar.x=(W-jar.w)/2;jar.h=Math.min(H-90,jar.w*1.58);jar.y=78+Math.max(0,(H-90-jar.h)/2);
+}
+window.addEventListener("resize",resize);
+
+// ---------- game state ----------
+let fruits=[],particles=[],floaters=[],score=0,displayScore=0,state="ready"; // ready|playing|paused|over
+let aimX=210,current=randLevel(),next=randLevel(),cooldown=0,combo=0,comboTimer=0,overTimer=0,shake=0,time=0,saved=false;
+function randLevel(){const t=Math.random();return t<.34?0:t<.62?1:t<.84?2:3}
+function newGame(){
+ fruits=[];particles=[];floaters=[];score=0;displayScore=0;state="ready";
+ current=randLevel();next=randLevel();cooldown=0;combo=0;comboTimer=0;overTimer=0;saved=false;
+ aimX=W/2;hideAll();updateHud();drawNext();
+}
+function hideAll(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("show"))}
+function updateHud(){
+ $("scoreVal").textContent=Math.round(displayScore);
+ $("bestVal").textContent=Math.max(best,score);
+}
+function drawNext(){
+ const c=$("nextCanvas"),g=c.getContext("2d");g.clearRect(0,0,68,68);
+ drawFruit(g,34,36,Math.min(27,FRUITS[next].r),next,0,1);
+}
+function spawn(level,x,y,vx=0,vy=0){
+ const f={level,x,y,vx,vy,r:FRUITS[level].r,rot:(Math.random()-.5)*.4,vr:0,age:0,scale:1,merged:false};
+ fruits.push(f);return f;
+}
+function drop(){
+ if(state==="paused"||state==="over"||cooldown>0)return;
+ if(state==="ready")state="playing";
+ const r=FRUITS[current].r;
+ const x=Math.max(jar.x+r+2,Math.min(jar.x+jar.w-r-2,aimX));
+ spawn(current,x,jar.y+34,0,30);
+ current=next;next=randLevel();cooldown=.42;sDrop();drawNext();
+}
+function burst(x,y,level,n=22){
+ const f=FRUITS[level];
+ for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=60+Math.random()*220;
+  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-70,life:.55+Math.random()*.4,t:0,
+   r:2.5+Math.random()*4.5,color:[f.c1,f.c2,"#ffffff","#ffe98a"][i%4],star:i%5===0});}
+}
+function toast(txt){
+ const t=$("toast");t.textContent=txt;t.classList.add("show");
+ clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),900);
+}
+function addScore(pts,x,y){
+ combo=comboTimer>0?combo+1:1;comboTimer=1.1;
+ const total=pts+(combo>1?Math.min(combo-1,5)*2:0);score+=total;
+ floaters.push({x,y,txt:"+"+total,t:0,big:combo>=3});
+ if(combo>=3)toast(T.combo+" ×"+combo);
+ $("scoreChip").classList.remove("pop");void $("scoreChip").offsetWidth;$("scoreChip").classList.add("pop");
+ if(score>best){best=score;store.set("best",best)}
+ updateHud();
+}
+function mergePair(a,b){
+ const level=a.level,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+ a.merged=b.merged=true;
+ if(level>=8){ // two watermelons pop
+  burst(mx,my,8,46);addScore(120,mx,my-40);toast(T.melon);sMerge(9);shake=Math.max(shake,7);return;
+ }
+ const nf=spawn(level+1,mx,my,(a.vx+b.vx)/2,(a.vy+b.vy)/2-40);
+ nf.scale=.55;burst(mx,my,level+1,level>=6?40:22);
+ addScore(FRUITS[level+1].pts,mx,my-nf.r-6);sMerge(level+1);
+ if(level+1===8){toast(T.melon);shake=Math.max(shake,8)}
+}
+function gameOver(){
+ if(state==="over")return;state="over";sOver();shake=Math.max(shake,9);
+ $("finalScore").textContent=score;
+ $("overText").textContent=score>=best&&score>0?T.newBest+" "+T.overText:T.overText;
+ $("nickInput").value=nick;$("saveBtn").disabled=false;
+ setTimeout(()=>$("overOverlay").classList.add("show"),650);
+}
+function step(dt){
+ time+=dt;
+ if(cooldown>0)cooldown-=dt;
+ if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0}
+ displayScore+=(score-displayScore)*Math.min(1,dt*10);
+ if(Math.abs(score-displayScore)<.6)displayScore=score;
+ updateHud();
+ // particles & floaters always animate
+ for(const p of particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;p.vx*=.985}
+ particles=particles.filter(p=>p.t<p.life);
+ for(const f of floaters){f.t+=dt;f.y-=46*dt}
+ floaters=floaters.filter(f=>f.t<1);
+ if(shake>0)shake=Math.max(0,shake-dt*26);
+ if(state!=="playing"&&state!=="ready")return;
+
+ const G=1500,floor=jar.y+jar.h-8,left=jar.x+6,right=jar.x+jar.w-6;
+ for(const f of fruits){
+  f.age+=dt;f.vy+=G*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;
+  f.vx*=.999;f.rot+=f.vr*dt;f.vr*=.96;
+  if(f.scale<1)f.scale=Math.min(1,f.scale+dt*3.2);
+  if(f.x<left+f.r){f.x=left+f.r;f.vx=Math.abs(f.vx)*.35;f.vr+=f.vy*.0006}
+  if(f.x>right-f.r){f.x=right-f.r;f.vx=-Math.abs(f.vx)*.35;f.vr-=f.vy*.0006}
+  if(f.y>floor-f.r){f.y=floor-f.r;if(Math.abs(f.vy)>90)f.vy*=-.22;else f.vy=0;
+   f.vx*=.86;f.vr=f.vx/Math.max(20,f.r)*.7}
+ }
+ // collisions (few iterations for stable stacking)
+ for(let iter=0;iter<3;iter++){
+  for(let i=0;i<fruits.length;i++)for(let j=i+1;j<fruits.length;j++){
+   const a=fruits[i],b=fruits[j];if(a.merged||b.merged)continue;
+   let dx=b.x-a.x,dy=b.y-a.y;const min=a.r+b.r;let d2=dx*dx+dy*dy;
+   if(d2>=min*min)continue;
+   let d=Math.sqrt(d2);
+   if(d<.01){dx=(Math.random()-.5);dy=-1;d=1}
+   const nx=dx/d,ny=dy/d,overlap=(min-d)/2;
+   if(a.level===b.level&&iter===0&&a.age>.01&&b.age>.01){mergePair(a,b);continue}
+   a.x-=nx*overlap;a.y-=ny*overlap;b.x+=nx*overlap;b.y+=ny*overlap;
+   const rvx=b.vx-a.vx,rvy=b.vy-a.vy,rel=rvx*nx+rvy*ny;
+   if(rel<0){const imp=-rel*.62;
+    a.vx-=nx*imp;a.vy-=ny*imp;b.vx+=nx*imp;b.vy+=ny*imp;
+    const tx=-ny,ty=nx,trel=rvx*tx+rvy*ty;
+    a.vx+=tx*trel*.03;a.vy+=ty*trel*.03;b.vx-=tx*trel*.03;b.vy-=ty*trel*.03;
+    a.vr-=trel*.0012;b.vr+=trel*.0012;}
+   // keep inside jar after push
+   for(const f of[a,b]){
+    f.x=Math.max(left+f.r,Math.min(right-f.r,f.x));
+    f.y=Math.min(floor-f.r,f.y);
+   }
+  }
+ }
+ fruits=fruits.filter(f=>!f.merged);
+ // game over: settled fruit above the line
+ const lineY=jar.y+64;let danger=false;
+ for(const f of fruits){
+  if(f.age>1.2&&f.y-f.r<lineY){danger=true;break}
+ }
+ if(danger&&state==="playing"){overTimer+=dt;if(overTimer>1.15)gameOver()}
+ else overTimer=Math.max(0,overTimer-dt*2);
+}
+
+// ---------- drawing ----------
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);
+ g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function leaf(g,x,y,s,rot,color="#3fae5a"){
+ g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);
+ const gr=g.createLinearGradient(0,-14,0,8);gr.addColorStop(0,"#7ed492");gr.addColorStop(1,color);
+ g.fillStyle=gr;g.beginPath();g.moveTo(0,6);g.quadraticCurveTo(16,-12,26,-14);
+ g.quadraticCurveTo(18,4,0,6);g.fill();
+ g.strokeStyle="rgba(20,90,45,.5)";g.lineWidth=1.6;g.beginPath();
+ g.moveTo(1,5);g.quadraticCurveTo(13,-5,24,-13);g.stroke();g.restore();
+}
+function face(g,r,level){
+ const ey=-r*.08,ex=r*.34,er=Math.max(2.2,r*.075);
+ g.fillStyle="#33302e";
+ for(const s of[-1,1]){g.beginPath();g.ellipse(s*ex,ey,er,er*1.25,0,0,7);g.fill();
+  g.fillStyle="#fff";g.beginPath();g.arc(s*ex+er*.35,ey-er*.4,er*.38,0,7);g.fill();g.fillStyle="#33302e";}
+ g.strokeStyle="#33302e";g.lineWidth=Math.max(1.8,r*.05);g.lineCap="round";
+ g.beginPath();g.arc(0,r*.1,r*.24,.25*Math.PI,.75*Math.PI);g.stroke();
+ g.fillStyle="rgba(255,110,140,.5)";
+ for(const s of[-1,1]){g.beginPath();g.ellipse(s*r*.58,r*.16,r*.16,r*.1,0,0,7);g.fill()}
+}
+function drawFruit(g,x,y,r,level,rot=0,scale=1){
+ const f=FRUITS[level];g.save();g.translate(x,y);g.rotate(rot);g.scale(scale,scale);
+ // soft shadow handled by caller for pile; body
+ const gr=g.createRadialGradient(-r*.38,-r*.42,r*.15,0,0,r*1.15);
+ gr.addColorStop(0,f.c1);gr.addColorStop(.55,f.c2);gr.addColorStop(1,f.dark);
+ g.fillStyle=gr;
+ if(level===1){ // strawberry heart-ish
+  g.beginPath();g.moveTo(0,r*.98);
+  g.bezierCurveTo(-r*1.05,r*.25,-r*.92,-r*.72,-r*.38,-r*.86);
+  g.bezierCurveTo(-r*.12,-r*.98,r*.12,-r*.98,r*.38,-r*.86);
+  g.bezierCurveTo(r*.92,-r*.72,r*1.05,r*.25,0,r*.98);g.fill();
+ }else if(level===5){ // pear
+  g.beginPath();g.moveTo(0,-r*.95);
+  g.bezierCurveTo(r*.52,-r*.95,r*.5,-r*.3,r*.78,r*.18);
+  g.bezierCurveTo(r*1.02,r*.62,r*.62,r,r*0,r);
+  g.bezierCurveTo(-r*.62,r,-r*1.02,r*.62,-r*.78,r*.18);
+  g.bezierCurveTo(-r*.5,-r*.3,-r*.52,-r*.95,0,-r*.95);g.fill();
+ }else if(level===2){ // grape cluster
+  const pts=[[0,-.55],[-.48,-.3],[.48,-.3],[-.62,.18],[0,.05],[.62,.18],[-.34,.58],[.34,.58],[0,.78]];
+  for(const[px,py]of pts){const gg=g.createRadialGradient(px*r-r*.12,py*r-r*.14,2,px*r,py*r,r*.46);
+   gg.addColorStop(0,f.c1);gg.addColorStop(1,f.dark);g.fillStyle=gg;
+   g.beginPath();g.arc(px*r,py*r,r*.44,0,7);g.fill()}
+ }else{
+  g.beginPath();g.arc(0,0,r,0,7);g.fill();
+ }
+ // patterns (clipped to circle for round fruits)
+ if(level===8||level===7||level===6){
+  g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();
+  if(level===8){g.strokeStyle="rgba(13,84,40,.55)";g.lineWidth=r*.13;
+   for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*r*.42,-r);
+    g.bezierCurveTo(i*r*.42-r*.22,-r*.3,i*r*.42+r*.22,r*.3,i*r*.42,r);g.stroke()}}
+  if(level===7){g.strokeStyle="rgba(150,95,10,.4)";g.lineWidth=2;
+   for(let i=-4;i<=4;i++){g.beginPath();g.moveTo(i*r*.3-r,-r);g.lineTo(i*r*.3+r,r);g.stroke();
+    g.beginPath();g.moveTo(i*r*.3+r,-r);g.lineTo(i*r*.3-r,r);g.stroke()}}
+  if(level===6){g.strokeStyle="rgba(190,90,60,.55)";g.lineWidth=r*.06;
+   g.beginPath();g.moveTo(0,-r);g.bezierCurveTo(r*.3,-r*.3,r*.3,r*.4,0,r);g.stroke()}
+  g.restore();
+ }
+ if(level===3){g.fillStyle="rgba(200,95,8,.35)";
+  for(let i=0;i<26;i++){const a=i*2.399,dd=r*Math.sqrt((i+.5)/26)*.88;
+   g.beginPath();g.arc(Math.cos(a)*dd,Math.sin(a)*dd,1.7,0,7);g.fill()}}
+ if(level===1){g.fillStyle="rgba(255,240,200,.85)";
+  for(let i=0;i<16;i++){const a=i*2.399,dd=r*Math.sqrt((i+.5)/16)*.8;
+   g.beginPath();g.ellipse(Math.cos(a)*dd,Math.sin(a)*dd+r*.08,1.8,2.8,a,0,7);g.fill()}}
+ // stem + leaf
+ if(level!==8){
+  g.strokeStyle="#7a4a21";g.lineWidth=Math.max(2.4,r*.09);g.lineCap="round";
+  g.beginPath();g.moveTo(0,-r*.88);g.quadraticCurveTo(r*.08,-r*1.08,r*.22,-r*1.14);g.stroke();
+  leaf(g,r*.16,-r*1.02,Math.max(.55,r/58),-.25);
+ }
+ if(level===7){for(let i=-1;i<=1;i++)leaf(g,i*r*.2,-r*.92,Math.max(.6,r/52),i*.55-.2)}
+ if(level===8){g.strokeStyle="#7a4a21";g.lineWidth=5;g.lineCap="round";
+  g.beginPath();g.moveTo(0,-r*.97);g.quadraticCurveTo(r*.1,-r*1.12,r*.3,-r*1.1);g.stroke()}
+ // gloss
+ const gl=g.createRadialGradient(-r*.4,-r*.48,1,-r*.4,-r*.48,r*.62);
+ gl.addColorStop(0,"rgba(255,255,255,.75)");gl.addColorStop(1,"rgba(255,255,255,0)");
+ g.fillStyle=gl;g.beginPath();g.ellipse(-r*.38,-r*.46,r*.4,r*.26,-.6,0,7);g.fill();
+ face(g,r,level);
+ g.restore();
+}
+let clouds=[];for(let i=0;i<7;i++)clouds.push({x:Math.random(),y:Math.random()*.4,s:.6+Math.random(),v:.004+Math.random()*.008});
+let leaves=[];for(let i=0;i<16;i++)leaves.push({x:Math.random(),y:Math.random(),s:.5+Math.random()*.8,ph:Math.random()*7});
+function drawBackground(){
+ const gr=ctx.createLinearGradient(0,0,0,H);
+ gr.addColorStop(0,"#7fd0ff");gr.addColorStop(.45,"#bdeecf");gr.addColorStop(1,"#fff0bd");
+ ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+ // sun glow
+ const sg=ctx.createRadialGradient(W*.86,54,4,W*.86,54,120);
+ sg.addColorStop(0,"rgba(255,246,180,.95)");sg.addColorStop(.25,"rgba(255,236,150,.55)");
+ sg.addColorStop(1,"rgba(255,236,150,0)");ctx.fillStyle=sg;ctx.fillRect(0,0,W,220);
+ ctx.fillStyle="#fff3a6";ctx.beginPath();ctx.arc(W*.86,54,27,0,7);ctx.fill();
+ // clouds parallax
+ for(const c of clouds){
+  const cx=((c.x+time*c.v)%1.25-.12)*W,cy=26+c.y*170,s=c.s;
+  ctx.fillStyle="rgba(255,255,255,.88)";
+  for(const[dx,dy,rx,ry]of[[0,0,44,17],[-30,5,30,13],[30,4,34,14],[0,-11,30,15]]){
+   ctx.beginPath();ctx.ellipse(cx+dx*s,cy+dy*s,rx*s,ry*s,0,0,7);ctx.fill()}
+ }
+ // hills
+ ctx.fillStyle="rgba(110,205,140,.55)";ctx.beginPath();ctx.moveTo(0,H);
+ for(let x=0;x<=W;x+=16)ctx.lineTo(x,H-46-Math.sin(x*.012+1.4)*26-Math.sin(x*.03)*8);
+ ctx.lineTo(W,H);ctx.fill();
+ ctx.fillStyle="rgba(70,175,105,.6)";ctx.beginPath();ctx.moveTo(0,H);
+ for(let x=0;x<=W;x+=16)ctx.lineTo(x,H-18-Math.sin(x*.016+.4)*18);
+ ctx.lineTo(W,H);ctx.fill();
+ // drifting leaves
+ for(const l of leaves){
+  const lx=((l.x+time*.012)%1.1-.05)*W,ly=((l.y+time*.02)%1.1-.05)*H;
+  leaf(ctx,lx+Math.sin(time+l.ph)*10,ly,l.s*.8,time*.7+l.ph,"rgba(63,174,90,.75)");
+ }
+}
+function draw(){
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ drawBackground();
+ // jar glass
+ const jx=jar.x,jy=jar.y,jw=jar.w,jh=jar.h;
+ ctx.fillStyle="rgba(255,255,255,.34)";rr(ctx,jx,jy,jw,jh,26);ctx.fill();
+ ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=3;rr(ctx,jx,jy,jw,jh,26);ctx.stroke();
+ ctx.strokeStyle="rgba(90,170,120,.35)";ctx.lineWidth=1.5;rr(ctx,jx+5,jy+5,jw-10,jh-10,22);ctx.stroke();
+ ctx.fillStyle="rgba(255,255,255,.16)";rr(ctx,jx+12,jy+16,26,jh-60,13);ctx.fill();
+ // warning line
+ const lineY=jy+64,danger=overTimer>0;
+ ctx.save();ctx.setLineDash([9,8]);ctx.lineWidth=2.5;
+ ctx.strokeStyle=danger?(Math.sin(time*14)>0?"#ff4757":"rgba(255,71,87,.4)"):"rgba(255,120,110,.65)";
+ ctx.beginPath();ctx.moveTo(jx+10,lineY);ctx.lineTo(jx+jw-10,lineY);ctx.stroke();ctx.restore();
+ // aim guide + current fruit
+ if((state==="ready"||state==="playing")&&cooldown<=0){
+  const r=FRUITS[current].r;
+  const x=Math.max(jx+r+2,Math.min(jx+jw-r-2,aimX));
+  ctx.save();ctx.setLineDash([3,9]);ctx.strokeStyle="rgba(40,110,70,.4)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x,jy+40+r);ctx.lineTo(x,jy+jh-14);ctx.stroke();ctx.restore();
+  const bob=Math.sin(time*3.2)*3;
+  drawFruit(ctx,x,jy+34+bob,r,current,Math.sin(time*2)*.06,1);
+ }
+ // fruit shadows + fruits
+ for(const f of fruits){
+  ctx.fillStyle="rgba(40,90,55,.18)";
+  ctx.beginPath();ctx.ellipse(f.x,Math.min(jy+jh-12,f.y+f.r*.92),f.r*.82,f.r*.2,0,0,7);ctx.fill();
+ }
+ for(const f of fruits)drawFruit(ctx,f.x,f.y,f.r,f.level,f.rot,f.scale);
+ // particles
+ for(const p of particles){
+  const a=1-p.t/p.life;ctx.globalAlpha=a;ctx.fillStyle=p.color;
+  if(p.star){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.t*6);
+   ctx.beginPath();for(let i=0;i<8;i++){const ang=i*Math.PI/4,rad=i%2?p.r*.45:p.r*1.5;
+    ctx[i?"lineTo":"moveTo"](Math.cos(ang)*rad,Math.sin(ang)*rad)}ctx.closePath();ctx.fill();ctx.restore()}
+  else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
+ }
+ ctx.globalAlpha=1;
+ // floaters
+ ctx.textAlign="center";ctx.font="900 24px system-ui,sans-serif";
+ for(const f of floaters){
+  ctx.globalAlpha=1-f.t;ctx.font=`900 ${f.big?34:24}px system-ui,sans-serif`;
+  ctx.lineWidth=5;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.strokeText(f.txt,f.x,f.y);
+  ctx.fillStyle="#ff6b81";ctx.fillText(f.txt,f.x,f.y);
+ }
+ ctx.globalAlpha=1;
+ if(state==="ready"){
+  ctx.font="900 21px system-ui,sans-serif";ctx.textAlign="center";
+  ctx.lineWidth=6;ctx.strokeStyle="rgba(255,255,255,.92)";
+  const msg=ZH?"移动瞄准 · 松手掉下":"Move to aim · Release to drop";
+  ctx.strokeText(msg,W/2,jy+jh*.46);ctx.fillStyle="#1d5c38";ctx.fillText(msg,W/2,jy+jh*.46);
+ }
+ ctx.restore();
+}
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.033,(now-last)/1000);last=now;
+ if(state!=="paused")step(dt);
+ draw();requestAnimationFrame(loop);
+}
+
+// ---------- input ----------
+let pointerDown=false;
+function aimFromEvent(e){
+ const r=cv.getBoundingClientRect();
+ aimX=(e.clientX-r.left)*(W/r.width);
+}
+cv.addEventListener("pointerdown",e=>{pointerDown=true;aimFromEvent(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{aimFromEvent(e)});
+cv.addEventListener("pointerup",e=>{aimFromEvent(e);if(pointerDown)drop();pointerDown=false});
+cv.addEventListener("pointercancel",()=>pointerDown=false);
+window.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")aimX-=22;else if(e.key==="ArrowRight")aimX+=22;
+ else if(e.key===" "||e.key==="ArrowDown"){e.preventDefault();drop()}
+});
+
+// ---------- UI ----------
+function renderBoard(){
+ const body=$("boardBody");
+ if(!board.length){body.innerHTML=`<div class="empty">${T.empty}</div>`;return}
+ body.innerHTML="<table class='board'>"+board.map((b,i)=>
+  `<tr><td>${i+1}</td><td style="text-align:left">${b.name.replace(/[<>&"]/g,"")}</td><td>${b.score}</td></tr>`).join("")+"</table>";
+}
+$("pauseBtn").onclick=()=>{if(state==="playing"||state==="ready"){state="paused";$("pauseOverlay").classList.add("show")}};
+$("resumeBtn").onclick=()=>{hideAll();state=fruits.length?"playing":"ready"};
+$("restartBtn").onclick=()=>newGame();
+$("pauseRestartBtn").onclick=()=>newGame();
+$("againBtn").onclick=()=>newGame();
+$("boardBtn").onclick=()=>{renderBoard();$("boardOverlay").classList.add("show")};
+$("boardCloseBtn").onclick=()=>hideAll();
+$("guideBtn").onclick=()=>$("guideOverlay").classList.add("show");
+$("guideCloseBtn").onclick=()=>hideAll();
+$("soundBtn").textContent=soundOn?"♪":"✕";
+$("soundBtn").onclick=()=>{soundOn=!soundOn;store.set("sound",soundOn);$("soundBtn").textContent=soundOn?"♪":"✕";if(soundOn)beep(660,.1)};
+$("saveBtn").onclick=()=>{
+ if(saved)return;saved=true;
+ nick=($("nickInput").value||"").trim()||(ZH?"无名果农":"Fruit Fan");store.set("nick",nick);
+ board.push({name:nick,score});board.sort((a,b)=>b.score-a.score);board=board.slice(0,10);
+ store.set("board",board);$("saveBtn").disabled=true;renderBoard();
+ hideAll();$("boardOverlay").classList.add("show");
+};
+// evolution chain strip + guide grid
+(function buildChain(){
+ const chain=$("chain");
+ FRUITS.forEach((f,i)=>{
+  const s=document.createElement("div");s.className="step";
+  const c=document.createElement("canvas");const sz=26+i*2.2;
+  c.width=c.height=sz*2;c.style.width=c.style.height=sz+"px";
+  drawFruit(c.getContext("2d"),sz,sz,sz*.82,i,0,1);
+  s.appendChild(c);chain.appendChild(s);
+  if(i<FRUITS.length-1){const a=document.createElement("span");a.className="arr";a.textContent="›";chain.appendChild(a)}
+ });
+ const grid=$("guideGrid");
+ FRUITS.forEach((f,i)=>{
+  const d=document.createElement("div");d.className="g";
+  const c=document.createElement("canvas");c.width=c.height=112;c.style.width=c.style.height="56px";
+  drawFruit(c.getContext("2d"),56,58,Math.min(42,f.r),i,0,1);
+  d.appendChild(c);d.appendChild(document.createTextNode(nameOf(f)+" · "+f.pts));
+  grid.appendChild(d);
+ });
+})();
+
+// ---------- test hooks ----------
+window.__game={
+ get state(){return{state,score,best,fruits:fruits.length,levels:fruits.map(f=>f.level),
+  maxLevel:fruits.reduce((m,f)=>Math.max(m,f.level),-1),board:board.length,current,next,overTimer,lineY:Math.round(jar.y+64),tops:fruits.map(f=>[f.level,Math.round(f.x),Math.round(f.y-f.r),Math.round(Math.hypot(f.vx,f.vy))])}},
+ drop,dropAt(x,level){if(level!=null)current=level;aimX=x;cooldown=0;drop()},
+ spawn(level,x,y){state="playing";return spawn(level,x,y).level},
+ clear(){fruits=[];particles=[];score=0},
+ setScore(v){score=v;updateHud()},
+ scene(name){
+  hideAll();fruits=[];particles=[];floaters=[];state="playing";cooldown=0;
+  const cx=jar.x+jar.w/2,floor=jar.y+jar.h-8;
+  if(name==="play"){
+   score=128;displayScore=128;
+   const rows=[[6,-95],[5,55],[4,-150],[4,140],[3,-35],[3,95],[2,-105],[2,20],[1,-60],[1,70],[0,-15],[0,45],[5,-120],[4,10],[3,150],[2,-40],[1,105],[0,-150],[2,60],[1,-95]];
+   let y=floor;
+   rows.forEach(([lv,dx],i)=>{const r=FRUITS[lv].r;
+    spawn(lv,cx+dx,Math.min(y-r,floor-r-Math.floor(i/4)*78));});
+   current=2;next=1;aimX=cx-40;burst(cx-60,floor-190,4,18);
+  }else if(name==="watermelon"){
+   score=486;displayScore=486;
+   spawn(8,cx,floor-FRITS_R(8));spawn(7,cx-130,floor-FRITS_R(7));spawn(6,cx+135,floor-FRITS_R(6));
+   spawn(5,cx-95,floor-150);spawn(4,cx+105,floor-165);spawn(3,cx,floor-215);
+   current=1;next=0;aimX=cx+70;burst(cx,floor-230,8,42);
+   floaters.push({x:cx,y:floor-275,txt:"+60",t:0,big:true});toast(T.melon);
+  }else if(name==="board"){
+   score=0;displayScore=0;state="ready";renderBoard();$("boardOverlay").classList.add("show");
+  }else if(name==="over"){
+   score=342;displayScore=342;
+   const rows=[[7,-80],[6,80],[5,-130],[5,30],[4,140],[4,-45],[3,95],[3,-160],[2,0],[2,-95],[1,60],[0,-30],[0,120]];
+   rows.forEach(([lv,dx],i)=>{const r=FRUITS[lv].r;
+    spawn(lv,cx+dx,floor-r-Math.floor(i/4)*78);});
+   state="over";$("finalScore").textContent=score;$("nickInput").value="";
+   $("overOverlay").classList.add("show");
+  }
+  updateHud();drawNext();
+ }
+};
+function FRITS_R(l){return FRUITS[l].r}
+
+resize();newGame();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

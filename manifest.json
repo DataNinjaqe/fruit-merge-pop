@@ -1,0 +1,13 @@
+{
+  "name": "Fruit Merge Pop",
+  "short_name": "Fruit Merge Pop",
+  "start_url": "index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#bdeecf",
+  "theme_color": "#2e9e4f",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
